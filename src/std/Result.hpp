@@ -174,6 +174,26 @@ struct Result {
     DCHECK(isErr());
     return storage.error;
   }
+
+  template <typename F>
+  [[nodiscard]] constexpr auto map(F &&func) const
+      -> Result<std::invoke_result_t<F, const T &>, E> {
+    if (!storage.isValue) {
+      return storage.error;
+    }
+
+    return func(storage.value);
+  }
+
+  template <typename F>
+  [[nodiscard]] constexpr auto mapErr(F &&func) const
+      -> Result<T, std::invoke_result_t<F, const E &>> {
+    if (storage.isValue) {
+      return storage.value;
+    }
+
+    return func(storage.error);
+  }
 };
 
 template <typename T, typename E>

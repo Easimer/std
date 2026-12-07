@@ -296,3 +296,54 @@ SN_TEST(Optional, vtableCopyAssign) {
   copyAssignedTo = t;
   ASSERT_EQUAL(copyAssignedTo->func(), IThing::EXPECTED);
 }
+
+SN_TEST(Optional, mapEmpty) {
+  Optional<f32> empty;
+
+  Optional<i32> res = empty.map([](const f32 &v) { return i32(v) + 1; });
+  CHECK(!res.hasValue());
+}
+
+SN_TEST(Optional, map) {
+  Optional<f32> opt = 5.0f;
+
+  Optional<i32> res = opt.map([](const f32 &v) { return i32(v) + 1; });
+  CHECK(res.hasValue());
+  ASSERT_EQUAL(res.value(), 6);
+}
+
+SN_TEST(Optional, compareReplace) {
+  Optional<f32> opt = 5.0f;
+
+  opt.compareReplace(6.0f, [](auto &cur, auto &next) {
+    (void)cur;
+    (void)next;
+    return true;
+  });
+  CHECK(opt.hasValue());
+  ASSERT_EQUAL(opt.value(), 6.0f);
+}
+
+SN_TEST(Optional, compareReplaceEmpty) {
+  Optional<f32> opt;
+
+  opt.compareReplace(6.0f, [](auto &cur, auto &next) {
+    (void)cur;
+    (void)next;
+    return true;
+  });
+  CHECK(opt.hasValue());
+  ASSERT_EQUAL(opt.value(), 6.0f);
+}
+
+SN_TEST(Optional, compareReplaceFalse) {
+  Optional<f32> opt = 5.0f;
+
+  opt.compareReplace(6.0f, [](auto &cur, auto &next) {
+    (void)cur;
+    (void)next;
+    return false;
+  });
+  CHECK(opt.hasValue());
+  ASSERT_EQUAL(opt.value(), 5.0f);
+}

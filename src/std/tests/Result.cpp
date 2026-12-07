@@ -98,3 +98,41 @@ SN_TEST(Result, flattenOuterError) {
   Result<Value, TestError> flattened = flatten(outer);
   CHECK_HAS_ERROR(flattened, RC);
 }
+
+SN_TEST(Result, map_Ok) {
+  Result<f32, TestError> res = 4.0f;
+
+  Result<i32, TestError> actual = res.map([](f32 v) -> i32 { return i32(v); });
+  CHECK(actual.isOk());
+  ASSERT_EQUAL(actual.unwrap(), 4);
+	}
+
+SN_TEST(Result, map_Err) {
+  Result<i32, TestError> res = TestError();
+
+  Result<f32, TestError> actual = res.map([](i32 v) -> f32 { return f32(v); });
+  CHECK(actual.isErr());
+}
+
+SN_TEST(Result, mapErr_Ok) {
+  Result<f32, TestError> res = 4.0f;
+
+  Result<f32, i32> actual = res.mapErr([](const TestError &err) -> i32 {
+    (void)err;
+    return -1;
+  });
+  CHECK(actual.isOk());
+  ASSERT_EQUAL(actual.unwrap(), 4.0f);
+}
+
+SN_TEST(Result, mapErr_Err) {
+  Result<f32, TestError> res = TestError();
+
+  Result<f32, i32> actual = res.mapErr([](const TestError &err) -> i32 {
+    (void)err;
+    return -1;
+  });
+  CHECK(actual.isErr());
+  ASSERT_EQUAL(actual.unwrapErr(), -1);
+}
+

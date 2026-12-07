@@ -179,6 +179,34 @@ struct Optional {
     return storage.value;
   }
 
+  template <typename F>
+  [[nodiscard]] constexpr auto map(F &&func) const
+      -> Optional<std::invoke_result_t<F, const T &>> {
+    using R = std::invoke_result_t<F, const T &>;
+    if (storage.present) {
+      return Optional<R>(func(storage.value));
+    }
+
+    return {};
+  }
+
+  /**
+   * \brief Replaces the current value with `desired` if either the Optional is
+   * empty or if the provided function returns true. 
+   * \param desired Next value
+   * \param condition A function, `(const T& current, const T& next) -> bool`
+   * \returns Whether the desired value was stored into the Optional
+   */
+  template <typename C>
+  bool compareReplace(const T &desired, C &&condition) {
+    if (!hasValue() || condition(value(), desired)) {
+      *this = desired;
+      return true;
+    }
+
+    return false;
+  }
+
   constexpr T *operator->() noexcept { return &value(); }
   constexpr T &operator*() & noexcept { return value(); }
   constexpr T &&operator*() && noexcept { return std::move(value()); }
