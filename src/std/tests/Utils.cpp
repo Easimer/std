@@ -1,5 +1,6 @@
 #include <std/Check.h>
 #include <std/Types.h>
+#include <std/SetBitGroupIterable.hpp>
 #include <std/Testing.hpp>
 
 SN_TEST(countLeadingZeros, zero) {
@@ -62,3 +63,106 @@ SN_TEST(Mipmap, getLevelDim) {
   CHECK(mipmapGetLevelDim(128, 7) == 1);
   CHECK(mipmapGetLevelDim(128, 8) == 1);
 }
+
+SN_TEST(SetBitGroupIterable, singleGroupStart) {
+  SetBitGroupIterable sbgi(0x0F);
+
+  auto end = sbgi.end();
+  auto it = sbgi.begin();
+
+  ASSERT_IS_TRUE(it != end);
+  Range<u32> r0 = *it;
+  ++it;
+
+  ASSERT_EQUAL(r0.start, 0);
+  ASSERT_EQUAL(r0.end, 4);
+
+  ASSERT_IS_FALSE(it != end);
+}
+
+SN_TEST(SetBitGroupIterable, singleGroupMiddle) {
+  SetBitGroupIterable sbgi(0x0F0);
+
+  auto end = sbgi.end();
+  auto it = sbgi.begin();
+
+  ASSERT_IS_TRUE(it != end);
+  Range<u32> r0 = *it;
+  ++it;
+
+  ASSERT_EQUAL(r0.start, 4);
+  ASSERT_EQUAL(r0.end, 8);
+
+  ASSERT_IS_FALSE(it != end);
+}
+
+SN_TEST(SetBitGroupIterable, singleGroupEnd) {
+  SetBitGroupIterable sbgi(0xF0000000);
+
+  auto end = sbgi.end();
+  auto it = sbgi.begin();
+
+  ASSERT_IS_TRUE(it != end);
+  Range<u32> r0 = *it;
+  ++it;
+
+  ASSERT_EQUAL(r0.start, 28);
+  ASSERT_EQUAL(r0.end, 32);
+
+  ASSERT_IS_FALSE(it != end);
+}
+
+SN_TEST(SetBitGroupIterable, twoGroups) {
+  SetBitGroupIterable sbgi(0x0F0F0);
+
+  auto end = sbgi.end();
+  auto it = sbgi.begin();
+
+  ASSERT_IS_TRUE(it != end);
+  Range<u32> r0 = *it;
+  ++it;
+
+  ASSERT_EQUAL(r0.start, 4);
+  ASSERT_EQUAL(r0.end, 8);
+
+  ASSERT_IS_TRUE(it != end);
+  Range<u32> r1 = *it;
+  ++it;
+
+  ASSERT_EQUAL(r1.start, 12);
+  ASSERT_EQUAL(r1.end, 16);
+
+  ASSERT_IS_FALSE(it != end);
+}
+
+SN_TEST(SetBitGroupIterable, oneBitGroup) {
+  SetBitGroupIterable sbgi(0x010);
+
+  auto end = sbgi.end();
+  auto it = sbgi.begin();
+
+  ASSERT_IS_TRUE(it != end);
+  Range<u32> r0 = *it;
+  ++it;
+
+  ASSERT_EQUAL(r0.start, 4);
+  ASSERT_EQUAL(r0.end, 5);
+
+  ASSERT_IS_FALSE(it != end);
+}
+
+SN_TEST(SetBitGroupIterable, empty) {
+  SetBitGroupIterable sbgi(0);
+
+  auto end = sbgi.end();
+  auto it = sbgi.begin();
+
+  ASSERT_IS_FALSE(it != end);
+}
+
+SN_TEST(SetBitGroupIterable, foreachable) {
+  for (Range<u32> range : SetBitGroupIterable(0x0F)) {
+    (void)range;
+  }
+}
+
