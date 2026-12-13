@@ -217,4 +217,37 @@ Optional<Error> serialize(Serialization *S, char *value) {
   return serializePrimitive<char>(S, value);
 }
 
+template <>
+[[nodiscard]] Optional<Error> serialize<u8>(Serialization *S,
+                                            MutSlice<u8> *value) {
+  SN_TRY_SERIALIZE(serialize(S, &value->length));
+
+  if (!S->isWriting) {
+    DCHECK(S->arena != nullptr);
+    value->data = (u8 *)alloc(S->arena, sizeof(u8), alignof(u8), value->length);
+  }
+
+  return serializeBytes(S, value->data, value->length);
+}
+
+template <>
+[[nodiscard]] Optional<Error> serialize<u8>(Serialization *S,
+                                            MutSlice<u8> *value,
+                                            const SerializeNoallocTag &) {
+  const size_t lenBuf = value->length;
+
+  size_t numElems = lenBuf;
+  SN_TRY_SERIALIZE(serialize(S, &numElems));
+
+  if (!S->isWriting) {
+    if (lenBuf < numElems) {
+      return Error{.type = &ERROR_SERIALIZER_NOT_ENOUGH_SPACE};
+    }
+  }
+
+  value->length = numElems;
+
+  return serializeBytes(S, value->data, value->length);
+}
+
 }  // namespace sn

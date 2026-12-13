@@ -766,3 +766,68 @@ SN_TEST(Serializer, vu128_u32_oob) {
   CHECK(err.hasValue());
   CHECK(err->type == &sn::ERROR_SERIALIZER_NOT_ENOUGH_SPACE);
 }
+
+SN_TEST(Serializer, byteSlice) {
+  Arena::Scope temp;
+
+  u8 bufIn[6] = {1, 2, 3, 4, 5, 6};
+
+  SegmentArrayWriter writer(temp);
+  sn::Serialization S = {
+      .stream = &writer,
+      .arena = temp,
+      .version = 0,
+      .isWriting = true,
+  };
+
+  Optional<Error> err;
+  MutSlice<u8> valsIn = sliceFrom(bufIn);
+  err = serialize(&S, &valsIn);
+  CHECK(!err.hasValue());
+
+  SliceReader reader(copyToSlice(temp, writer.dst));
+  sn::Serialization S2 = {
+      .stream = &reader,
+      .arena = temp,
+      .version = 0,
+      .isWriting = false,
+  };
+  MutSlice<u8> valsOut;
+  err = serialize(&S2, &valsOut);
+  CHECK(!err.hasValue());
+
+  ASSERT_EQUAL(valsOut, valsIn);
+}
+
+SN_TEST(Serializer, byteSliceNoalloc) {
+  Arena::Scope temp;
+
+  u8 vals[6] = {1, 2, 3, 4, 5, 6};
+
+  SegmentArrayWriter writer(temp);
+  sn::Serialization S = {
+      .stream = &writer,
+      .arena = temp,
+      .version = 0,
+      .isWriting = true,
+  };
+
+  Optional<Error> err;
+  MutSlice<u8> valsl = sliceFrom(vals);
+  err = serialize(&S, &valsl, sn::SerializeNoallocTag{});
+  CHECK(!err.hasValue());
+
+  SliceReader reader(copyToSlice(temp, writer.dst));
+  sn::Serialization S2 = {
+      .stream = &reader,
+      .arena = temp,
+      .version = 0,
+      .isWriting = false,
+  };
+  u8 bufOut[6];
+  MutSlice<u8> valsOut = sliceFrom(bufOut);
+  err = serialize(&S2, &valsOut, sn::SerializeNoallocTag{});
+  CHECK(!err.hasValue());
+
+  ASSERT_EQUAL(valsOut, valsl);
+}

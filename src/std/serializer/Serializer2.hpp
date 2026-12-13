@@ -169,6 +169,14 @@ template <typename T>
 }
 
 template <>
+[[nodiscard]] Optional<Error> serialize<u8>(Serialization *S,
+                                            MutSlice<u8> *value);
+template <>
+[[nodiscard]] Optional<Error> serialize<u8>(Serialization *S,
+                                            MutSlice<u8> *value,
+                                            const SerializeNoallocTag &);
+
+template <>
 [[nodiscard]] inline Optional<Error> serialize<char>(Serialization *S,
                                                      MutSlice<char> *value) {
   Optional<Error> err = serialize(S, &value->length);
