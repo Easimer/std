@@ -116,6 +116,9 @@ target_sources(std-static
     VU128.c VU128.h
     WorkerPool.cpp WorkerPool.hpp
 
+    os/Thread.cpp os/Thread.hpp
+    os/Sync.cpp os/Sync.hpp
+
     json/Value.hpp
     json/Parser.cpp
     json/Parser.hpp
@@ -152,14 +155,8 @@ if(MSVC)
   target_link_options(std-static PUBLIC "/alternatename:checkFail=checkFailDefault")
 endif()
 
-add_library(std-os STATIC)
-target_sources(std-os
-  PRIVATE
-    os/Thread.cpp os/Thread.hpp
-    os/Sync.cpp os/Sync.hpp
-)
-target_link_libraries(std-os PUBLIC std-static)
-target_wall_werror_SN(std-os)
+add_library(std-os INTERFACE)
+target_link_libraries(std-os INTERFACE std-static)
 set_property(TARGET std-os PROPERTY FOLDER "easimer/std")
 add_library(std::os ALIAS std-os)
 
