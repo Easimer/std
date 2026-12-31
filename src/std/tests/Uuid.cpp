@@ -92,3 +92,54 @@ SN_TEST(Uuid, v8_bytes) {
   CHECK(x[14] == 0x81);
   CHECK(x[15] == 0xC0);
 }
+
+SN_TEST(Uuid, userDefinedLiteral) {
+  constexpr Uuid expected = Uuid(0x54e81e8f, 0x9144, 0x4207, 0xaa41, 0xcae992e2bdfa);
+  constexpr Uuid act1 = "54e81e8f-9144-4207-aa41-cae992e2bdfa"_uuid;
+  constexpr Uuid act2 = "54E81E8F-9144-4207-AA41-CAE992E2BDFA"_uuid;
+
+  ASSERT_EQUAL(act1, expected);
+  ASSERT_EQUAL(act2, expected);
+}
+
+void userDefinedLiteralMustNotBuild() {
+#if 0
+  constexpr Uuid too_short = "CAE992E2BDFA"_uuid;
+  constexpr Uuid too_long = "54e81e8f-9144-4207-aa41-cae992e2bdfaf"_uuid;
+  constexpr Uuid invalid_char = "54z81e8f-9144-4207-aa41-cae992e2bdfa"_uuid;
+  constexpr Uuid bad_dashes = "54e81e8f9-144-4207-aa41-cae992e2bdfa"_uuid;
+#endif
+}
+
+SN_TEST(Uuid, fromStringRuntime) {
+  constexpr Uuid expected =
+      Uuid(0x54e81e8f, 0x9144, 0x4207, 0xaa41, 0xcae992e2bdfa);
+  Result<Uuid, Error> act1 =
+      Uuid::fromString("54e81e8f-9144-4207-aa41-cae992e2bdfa"_slice);
+  Result<Uuid, Error> act2 =
+      Uuid::fromString("54E81E8F-9144-4207-AA41-CAE992E2BDFA"_slice);
+  Result<Uuid, Error> act3 = Uuid::fromString("54E81E8F"_slice);
+  Result<Uuid, Error> act4 =
+      Uuid::fromString("54e81e8f-9144-4207-aa41-cae992e2bdfaf"_slice);
+  Result<Uuid, Error> act5 =
+      Uuid::fromString("54z81e8f-9144-4207-aa41-cae992e2bdfa"_slice);
+  Result<Uuid, Error> act6 =
+      Uuid::fromString("54e81e8f9-144-4207-aa41-cae992e2bdfa"_slice);
+
+  ASSERT_IS_TRUE(act1.isOk());
+  ASSERT_EQUAL(act1.unwrap(), expected);
+  ASSERT_IS_TRUE(act2.isOk());
+  ASSERT_EQUAL(act2.unwrap(), expected);
+
+  ASSERT_IS_TRUE(act3.isErr());
+  ASSERT_EQUAL(act3.unwrapErr().type, &ERROR_UUID_STRING_TOO_SHORT);
+
+  ASSERT_IS_TRUE(act4.isErr());
+  ASSERT_EQUAL(act4.unwrapErr().type, &ERROR_UUID_STRING_TOO_LONG);
+
+  ASSERT_IS_TRUE(act5.isErr());
+  ASSERT_EQUAL(act5.unwrapErr().type, &ERROR_UUID_STRING_CHAR_OUT_OF_RANGE);
+
+  ASSERT_IS_TRUE(act6.isErr());
+  ASSERT_EQUAL(act6.unwrapErr().type, &ERROR_UUID_STRING_INVALID_LAYOUT);
+}

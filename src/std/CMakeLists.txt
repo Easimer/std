@@ -110,7 +110,7 @@ target_sources(std-static
     TrieStrKey.hpp
     Types.h
     Utils.cpp
-    Uuid.hpp
+    Uuid.cpp Uuid.hpp
     Vector.hpp
     VectorUtils.hpp
     VU128.c VU128.h
