@@ -301,6 +301,25 @@ static void generateActionsJobSummary(const SnTestStats *stats,
   fclose(f);
 }
 
+static constexpr int RC_SUCCESS = 0;
+static constexpr int RC_TESTS_FAILED = 1;
+static constexpr int RC_HELP_REQUESTED = 2;
+static constexpr int RC_ARG_VALIDATION_ERROR = 3;
+
+static void showHelp() {
+  // clang-format off
+  fprintf(stderr, "Arguments:\n");
+  fprintf(stderr, "  --suite=SuiteName  Executes the specified test suite only\n");
+  fprintf(stderr, "  --repeat           Repeats all tests ad infinitum; useful for profiling\n");
+  fprintf(stderr, "\n");
+  fprintf(stderr, "Exit codes:\n");
+  fprintf(stderr, "  %d All tests have succeeded\n", RC_SUCCESS);
+  fprintf(stderr, "  %d One or more tests have failed\n", RC_TESTS_FAILED);
+  fprintf(stderr, "  %d Help requested; tests not executed\n", RC_HELP_REQUESTED);
+  fprintf(stderr, "  %d Invalid arguments; tests not executed\n", RC_ARG_VALIDATION_ERROR);
+  // clang-format on
+}
+
 int main(int numArgs, char **arrArgs) {
   Arena arena0 = makeArena();
   Arena arena1 = makeArena();
@@ -338,9 +357,28 @@ int main(int numArgs, char **arrArgs) {
       suiteNameFilter = arg.subarray(arg.indexOf('=').value());
       suiteNameFilter.shift();  // eat '='
 
+      if (suiteNameFilter.empty()) {
+        fprintf(stderr, "An empty suite filter was specified\n");
+        showHelp();
+        return RC_ARG_VALIDATION_ERROR;
+      }
+
       printf("Test suite filter: \"%.*s\"\n", FMT_SLICE(suiteNameFilter));
     } else if (arg.startsWith("--repeat"_slice)) {
       repeat = true;
+    } else if (arg == "--help"_slice) {
+      showHelp();
+      return RC_HELP_REQUESTED;
+    } else {
+      Optional<size_t> idxAsgn = arg.indexOf('=');
+      Slice<char> argName = arg;
+      if (idxAsgn) {
+        argName = arg.subarray(0, idxAsgn.value());
+      }
+
+      fprintf(stderr, "Unexpected argument: '%.*s'\n", FMT_SLICE(argName));
+      showHelp();
+      return RC_ARG_VALIDATION_ERROR;
     }
   }
 
@@ -425,6 +463,6 @@ int main(int numArgs, char **arrArgs) {
   }
 
   log_shutdown();
-  int rc = (numFail == 0) ? 0 : 1;
+  int rc = (numFail == 0) ? RC_SUCCESS : RC_TESTS_FAILED;
   return rc;
 }
