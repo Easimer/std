@@ -116,6 +116,10 @@ target_sources(std-static
     VU128.c VU128.h
     WorkerPool.cpp WorkerPool.hpp
 
+    # FIXME(danielm): now that these are compiled in std-static (these were
+    # previously under a different target), in unity builds the OS headers
+    # included by these files might clobber other files with macro definitions
+    # like TRUE, far, etc. What was the reason behind the original change?
     os/Thread.cpp os/Thread.hpp
     os/Sync.cpp os/Sync.hpp
 

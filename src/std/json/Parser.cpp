@@ -9,9 +9,9 @@
 
 #include <cmath> // pow
 
-static constexpr Slice<char> NUL = "null"_slice;
-static constexpr Slice<char> FALSE = "false"_slice;
-static constexpr Slice<char> TRUE = "true"_slice;
+static constexpr Slice<char> JNULL = "null"_slice;
+static constexpr Slice<char> JFALSE = "false"_slice;
+static constexpr Slice<char> JTRUE = "true"_slice;
 
 static void eatWhitespace(Slice<char> &json) {
   while (json.length != 0) {
@@ -570,26 +570,26 @@ bool tryParseValue(Arena *arena,
     return true;
   }
 
-  if (compareAsString(json.subarray(0, 4), NUL)) {
+  if (compareAsString(json.subarray(0, 4), JNULL)) {
     out.type = JsonType::Null;
 
-    json.shrinkFromLeftByCount(NUL.length);
+    json.shrinkFromLeftByCount(JNULL.length);
     eatWhitespace(json);
     return true;
   }
 
-  if (compareAsString(json.subarray(0, 5), FALSE)) {
+  if (compareAsString(json.subarray(0, 5), JFALSE)) {
     out.type = JsonType::False;
 
-    json.shrinkFromLeftByCount(FALSE.length);
+    json.shrinkFromLeftByCount(JFALSE.length);
     eatWhitespace(json);
     return true;
   }
 
-  if (compareAsString(json.subarray(0, 4), TRUE)) {
+  if (compareAsString(json.subarray(0, 4), JTRUE)) {
     out.type = JsonType::True;
 
-    json.shrinkFromLeftByCount(TRUE.length);
+    json.shrinkFromLeftByCount(JTRUE.length);
     eatWhitespace(json);
     return true;
   }
