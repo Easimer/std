@@ -17,6 +17,9 @@
 namespace impl {
 using namespace std;
 
+template <typename T>
+constexpr bool isOptional = false;
+
 template <typename T, typename E = void>
 struct OptionalStorage {
   union {
@@ -207,6 +210,17 @@ struct Optional {
     return false;
   }
 
+  [[nodiscard]] constexpr auto flatten() const {
+    if constexpr (impl::isOptional<T>) {
+      if (!storage.present) {
+        return T{};
+      }
+      return storage.value;
+    } else {
+      return *this;
+    }
+  }
+
   constexpr T *operator->() noexcept { return &value(); }
   constexpr T &operator*() & noexcept { return value(); }
   constexpr T &&operator*() && noexcept { return std::move(value()); }
@@ -216,3 +230,8 @@ struct Optional {
     return std::move(value());
   }
 };
+
+namespace impl {
+template <typename T>
+constexpr bool isOptional<Optional<T>> = true;
+}  // namespace impl
