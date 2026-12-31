@@ -9,8 +9,15 @@
 #pragma once
 
 #include "./Check.h"
+#include "./Error.h"
+#include "./Result.hpp"
 #include "./Slice.hpp"
 #include "./Types.h"
+
+extern ErrorType ERROR_UUID_STRING_TOO_SHORT;
+extern ErrorType ERROR_UUID_STRING_TOO_LONG;
+extern ErrorType ERROR_UUID_STRING_CHAR_OUT_OF_RANGE;
+extern ErrorType ERROR_UUID_STRING_INVALID_LAYOUT;
 
 struct Uuid {
   enum Variant : u8 {
@@ -125,4 +132,70 @@ struct Uuid {
     DCHECK(variant() == VARIANT_DCE);
     return (value[9] >> 4) & 0xFU;
   }
+
+  static constexpr Uuid fromHexDigits(const u64 h[32]) noexcept {
+    u32 w32 = u32((h[0] << 28) | (h[1] << 24) | (h[2] << 20) | (h[3] << 16) |
+                  (h[4] << 12) | (h[5] << 8) | (h[6] << 4) | (h[7] << 0));
+    u16 w1 = u16((h[8] << 12) | (h[9] << 8) | (h[10] << 4) | (h[11] << 0));
+    u16 w2 = u16((h[12] << 12) | (h[13] << 8) | (h[14] << 4) | (h[15] << 0));
+    u16 w3 = u16((h[16] << 12) | (h[17] << 8) | (h[18] << 4) | (h[19] << 0));
+    u64 w48 = (h[20] << 44) | (h[21] << 40) | (h[22] << 36) | (h[23] << 32) |
+              (h[24] << 28) | (h[25] << 24) | (h[26] << 20) | (h[27] << 16) |
+              (h[28] << 12) | (h[29] << 8) | (h[30] << 4) | (h[31] << 0);
+
+    return Uuid(w32, w1, w2, w3, w48);
+  }
+
+  static Result<Uuid, Error> fromString(Slice<char> s) noexcept;
 };
+
+extern void uuid_string_too_short();
+extern void uuid_string_too_long();
+extern void uuid_character_out_of_range();
+extern void uuid_invalid_layout_bad_dashes();
+
+constexpr inline Uuid operator""_uuid(const char *s, size_t n) {
+  if (n < 36) {
+    uuid_string_too_short();
+  }
+  if (n > 36) {
+    uuid_string_too_long();
+  }
+
+  /**
+   * \brief Converts a hex digit to an integer. Returns 16 for invalid
+   * characters.
+   */
+  constexpr auto N = [](char ch) -> u64 {
+    if ('0' <= ch && ch <= '9') {
+      return ch - '0';
+    }
+
+    if ('a' <= ch && ch <= 'f') {
+      return (ch - 'a') + 10;
+    }
+
+    if ('A' <= ch && ch <= 'F') {
+      return (ch - 'A') + 10;
+    }
+
+    uuid_character_out_of_range();
+    return 16;
+  };
+
+  // Check the dashes
+  if (s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-') {
+    uuid_invalid_layout_bad_dashes();
+  }
+
+  // Convert digits
+  u64 h[32] = {
+      N(s[0]),  N(s[1]),  N(s[2]),  N(s[3]),  N(s[4]),  N(s[5]),  N(s[6]),
+      N(s[7]),  N(s[9]),  N(s[10]), N(s[11]), N(s[12]), N(s[14]), N(s[15]),
+      N(s[16]), N(s[17]), N(s[19]), N(s[20]), N(s[21]), N(s[22]), N(s[24]),
+      N(s[25]), N(s[26]), N(s[27]), N(s[28]), N(s[29]), N(s[30]), N(s[31]),
+      N(s[32]), N(s[33]), N(s[34]), N(s[35]),
+  };
+
+  return Uuid::fromHexDigits(h);
+}
