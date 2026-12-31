@@ -347,3 +347,42 @@ SN_TEST(Optional, compareReplaceFalse) {
   CHECK(opt.hasValue());
   ASSERT_EQUAL(opt.value(), 5.0f);
 }
+
+SN_TEST(Optional, flattenOneLevelNone) {
+  Optional<i32> x;
+
+  Optional<i32> y = x.flatten();
+  ASSERT_IS_FALSE(y.hasValue());
+}
+
+SN_TEST(Optional, flattenOneLevelSome) {
+  constexpr i32 ONE = 1;
+  Optional<i32> x = ONE;
+
+  Optional<i32> y = x.flatten();
+  ASSERT_IS_TRUE(y.hasValue());
+  ASSERT_EQUAL(y.value(), ONE);
+}
+
+SN_TEST(Optional, flattenTwoLevelOuterNone) {
+  Optional<Optional<i32>> x;
+
+  Optional<i32> y = x.flatten();
+  ASSERT_IS_FALSE(y.hasValue());
+}
+
+SN_TEST(Optional, flattenTwoLevelInnerNone) {
+  Optional<Optional<i32>> x = Optional<i32>();
+
+  Optional<i32> y = x.flatten();
+  ASSERT_IS_FALSE(y.hasValue());
+}
+
+SN_TEST(Optional, flattenTwoLevelSome) {
+  constexpr i32 ONE = 1;
+  Optional<Optional<i32>> x = Optional<i32>(ONE);
+
+  Optional<i32> y = x.flatten();
+  ASSERT_IS_TRUE(y.hasValue());
+  ASSERT_EQUAL(y.value(), ONE);
+}
